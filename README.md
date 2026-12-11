@@ -1,28 +1,28 @@
 # GPU Monitor
 
-Monitor delle GPU per Windows: metriche GPU/VRAM in tempo reale, elenco processi con consumo di VRAM per processo, terminazione diretta dei processi e icona di sistema nel tray con la VRAM libera.
+Windows GPU monitor: real-time GPU/VRAM metrics, per-process VRAM usage, direct process termination, and a system tray icon showing free VRAM.
 
-![Screenshot GPU Monitor](docs/screenshot.png)
+![GPU Monitor screenshot](docs/screenshot.png)
 
-## Funzionalità
+## Features
 
-- **Metriche GPU in tempo reale**: utilizzo (%), clock, temperatura, potenza, memoria condivisa/dedicata — via NVML (NVIDIA) con fallback PDH (contatori Windows, incluso GPU integrate AMD).
-- **VRAM per processo**: consumo di memoria video dedicato di ciascun processo (contatore PDH "Local Usage").
-- **Tabella processi**: PID, nome, utilizzo GPU, VRAM per processo, ordinabile per colonna.
-- **Termina processo**: tasto destro sulla riga (o tasto `Canc`) → conferma → `terminate()` con fallback `kill()`.
-- **Icona tray**: mostra i GB di VRAM libera come numero grande, colorato in base all'uso (verde < 60%, giallo < 85%, rosso ≥ 85%); tooltip con il dettaglio per GPU; menu con "Mostra" e "Uscita".
-- **Minimizza nel tray**: chiudendo la finestra con la X, l'app resta nel tray (notifica balloon al primo passaggio).
+- **Real-time GPU metrics**: utilization (%), clocks, temperature, power, shared/dedicated memory — via NVML (NVIDIA) with a PDH fallback (Windows counters, including AMD integrated GPUs).
+- **Per-process VRAM**: dedicated video memory usage per process (PDH "Local Usage" counter).
+- **Process table**: PID, name, GPU utilization, per-process VRAM, sortable by column.
+- **Kill process**: right-click a row (or press `Delete`) → confirmation → `terminate()` with `kill()` fallback.
+- **Tray icon**: shows free VRAM in GB as a large number, color-coded by usage (green < 60%, yellow < 85%, red ≥ 85%); tooltip with per-GPU details; menu with "Mostra" (Show) and "Uscita" (Quit).
+- **Minimize to tray**: closing the window with the X keeps the app in the tray (one-time balloon notification).
 
-## Requisiti
+## Requirements
 
 - Windows 10/11
 - Python 3.9+
-- Dipendenze (vedi `requirements.txt`):
-  - `nvidia-ml-py` — NVML per le metriche NVIDIA
-  - `psutil` — nomi dei processi
-  - `pystray` + `pillow` — icona di sistema (opzionali: senza pystray l'app funziona comunque, senza tray)
+- Dependencies (see `requirements.txt`):
+  - `nvidia-ml-py` — NVML for NVIDIA metrics
+  - `psutil` — process names
+  - `pystray` + `pillow` — system tray (optional: without pystray the app still runs, just without the tray icon)
 
-## Installazione
+## Installation
 
 ```bat
 git clone https://github.com/CarloMaker/gpu-monitor.git
@@ -30,33 +30,33 @@ cd gpu-monitor
 pip install -r requirements.txt
 ```
 
-## Uso
+## Usage
 
 ```bat
 python gpu_monitor.py
 ```
 
-Opzioni da riga di comando:
+Command-line options:
 
-| Opzione | Descrizione |
+| Option | Description |
 |---|---|
-| `--selftest` | Test interno dei moduli di rilevamento e uscita |
-| `--smoke N` | Esegue N cicli di campionamento senza aprire la GUI (test rapido) |
+| `--selftest` | Run internal detection module tests and exit |
+| `--smoke N` | Run N sampling cycles without opening the GUI (quick test) |
 
-## Note tecniche
+## Technical notes
 
-- I contatori PDH "Dedicated Usage" per processo su alcune macchine riportano valori incoerenti: il tool usa "Local Usage", la cui somma per processo resta entro la VRAM fisica.
-- Il contatore GPU Engine espone due metriche per instance (`Utilization Percentage` e `Running Time`): i path vengono filtrati su `\Utilization Percentage`.
-- NVML `usedGpuMemory` per processo può restituire `None` su alcune configurazioni: in quel caso si usa il fallback PDH.
+- On some machines the PDH "Dedicated Usage" per-process counters report inconsistent values: this tool uses "Local Usage", whose per-process sum stays within physical VRAM.
+- The GPU Engine PDH object exposes two counters per instance (`Utilization Percentage` and `Running Time`): discovered paths are filtered to `\Utilization Percentage` only.
+- NVML per-process `usedGpuMemory` may return `None` on some configurations: the PDH fallback is used in that case.
 
-## Struttura
+## Layout
 
 ```
-gpu_monitor.py   — applicazione (GUI tkinter + sampler + tray)
-requirements.txt — dipendenze
-docs/plans/      — documento di design
+gpu_monitor.py   — application (tkinter GUI + sampler + tray)
+requirements.txt — dependencies
+docs/plans/      — design document
 ```
 
-## Licenza
+## License
 
-Nessuna licenza specificata.
+No license specified.
