@@ -20,6 +20,7 @@ import json
 import os
 import queue
 import re
+import struct
 import subprocess
 import sys
 import threading
@@ -243,6 +244,7 @@ class Sampler:
         self.known_pids = set()
         self.history = {}         # key -> deque[(ts, util, mem_bytes)]
         self.names = {}           # pid -> (name, ts)
+        self.proc_info = {}       # pid -> (descrizione, path, ts)
         self.nvml = None
         self.nvml_handles = []
         self.nvidia_key = None
@@ -552,6 +554,58 @@ class Sampler:
         self.names[pid] = (name, now)
         return name
 
+    # -- descrizione e percorso del processo --------------------------------------
+
+    def _file_description(self, path):
+        """FileDescription dell'exe via version.dll (la «Descrizione» di Windows)."""
+        try:
+            ver = ctypes.windll.version
+            size = ver.GetFileVersionInfoSizeW(path, None)
+            if not size:
+                return ""
+            buf = ctypes.create_string_buffer(size)
+            if not ver.GetFileVersionInfoW(path, 0, size, buf):
+                return ""
+            p_trans = ctypes.c_void_p()
+            len_trans = ctypes.c_uint()
+            if not ver.VerQueryValueW(buf, "\\VarFileInfo\\Translation",
+                                      ctypes.byref(p_trans),
+                                      ctypes.byref(len_trans)):
+                return ""
+            lang_id, codepage = struct.unpack(
+                "<HH", ctypes.string_at(p_trans, len_trans.value))
+            sub = (f"\\StringFileInfo\\{lang_id:04x}{codepage:04x}"
+                   "\\FileDescription")
+            p_str = ctypes.c_void_p()
+            len_str = ctypes.c_uint()
+            if ver.VerQueryValueW(buf, sub, ctypes.byref(p_str),
+                                  ctypes.byref(len_str)) and len_str.value:
+                return ctypes.cast(
+                    p_str,
+                    ctypes.POINTER(ctypes.c_wchar * len_str.value)
+                ).contents.value
+            return ""
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def _proc_info(self, pid):
+        """(descrizione, percorso exe) del processo, con cache TTL."""
+        if pid == 4:
+            return "Processo di sistema", ""
+        cached = self.proc_info.get(pid)
+        now = time.monotonic()
+        if cached and now - cached[2] < self.NAME_TTL:
+            return cached[0], cached[1]
+        path = ""
+        if psutil is not None:
+            try:
+                path = psutil.Process(pid).exe() or ""
+            except Exception:  # noqa: BLE001
+                pass
+        desc = self._file_description(path) if path else ""
+        self.proc_info[pid] = (desc, path, now)
+        return desc, path
+
     # -- campionamento ----------------------------------------------------------
 
     def _sample_once(self):
@@ -625,6 +679,7 @@ class Sampler:
             })
         for pid, row in processes.items():
             row["name"] = self._proc_name(pid)
+            row["desc"], row["path"] = self._proc_info(pid)
         processes_out = sorted(processes.values(),
                                key=lambda r: -sum(e["dedicated"] + e["shared"]
                                                   for e in r["entries"]))
@@ -704,8 +759,8 @@ def build_gui(args):
                 self.root.iconbitmap(icon_path)
             except Exception:  # noqa: BLE001
                 pass  # icona puramente estetica: mai bloccante
-            self.root.geometry("1120x760")
-            self.root.minsize(860, 560)
+            self.root.geometry("1340x760")
+            self.root.minsize(1080, 560)
             self.root.configure(bg=BG)
             self.latest = None
             self._exiting = False
@@ -784,10 +839,12 @@ def build_gui(args):
             self.cards_frame.pack(fill="x", padx=12, pady=4)
 
         def _build_tree(self):
-            cols = ("processo", "gpu", "vram_ded", "vram_shared", "util", "pid")
-            headers = {"processo": "Processo", "gpu": "GPU",
-                       "vram_ded": "VRAM dedicata", "vram_shared": "VRAM shared",
-                       "util": "Util. GPU", "pid": "PID"}
+            cols = ("processo", "descrizione", "gpu", "vram_ded",
+                    "vram_shared", "util", "pid", "path")
+            headers = {"processo": "Processo", "descrizione": "Descrizione",
+                       "gpu": "GPU", "vram_ded": "VRAM dedicata",
+                       "vram_shared": "VRAM shared", "util": "Util. GPU",
+                       "pid": "PID", "path": "Path"}
             wrap = tk.Frame(self.root, bg=BG)
             wrap.pack(fill="both", expand=True, padx=12, pady=4)
             self.tree = ttk.Treeview(wrap, columns=cols, show="headings")
@@ -795,9 +852,12 @@ def build_gui(args):
                 self.tree.heading(c, text=headers[c],
                                   command=lambda cc=c: self._sort_by(cc))
                 anchor = "e" if c in ("vram_ded", "vram_shared", "util", "pid") else "w"
-                width = {"processo": 260, "gpu": 220, "vram_ded": 110,
-                         "vram_shared": 110, "util": 90, "pid": 70}[c]
-                self.tree.column(c, width=width, anchor=anchor, stretch=(c in ("processo", "gpu")))
+                width = {"processo": 180, "descrizione": 210, "gpu": 150,
+                         "vram_ded": 105, "vram_shared": 105, "util": 80,
+                         "pid": 60, "path": 340}[c]
+                self.tree.column(c, width=width, anchor=anchor,
+                                 stretch=(c in ("processo", "descrizione",
+                                                "gpu", "path")))
             vsb = ttk.Scrollbar(wrap, orient="vertical", command=self.tree.yview)
             self.tree.configure(yscrollcommand=vsb.set)
             self.tree.pack(side="left", fill="both", expand=True)
@@ -1012,28 +1072,31 @@ def build_gui(args):
                             and e["util"] < 0.5)
                     if idle and not show_idle:
                         continue
-                    rows.append((prow["name"], name_by_key.get(e["key"], "?"),
+                    rows.append((prow["name"], prow.get("desc", ""),
+                                 name_by_key.get(e["key"], "?"),
                                  e["dedicated"], e["shared"], e["util"],
-                                 prow["pid"]))
+                                 prow["pid"], prow.get("path", "")))
             if self.sort_col is not None:
-                keymap = {"processo": 0, "gpu": 1, "vram_ded": 2,
-                          "vram_shared": 3, "util": 4, "pid": 5}
+                keymap = {"processo": 0, "descrizione": 1, "gpu": 2,
+                          "vram_ded": 3, "vram_shared": 4, "util": 5,
+                          "pid": 6, "path": 7}
                 idx = keymap[self.sort_col]
-                rows.sort(key=lambda r: (str(r[idx]).lower() if idx < 2
-                                         else r[idx]),
+                rows.sort(key=lambda r: (str(r[idx]).lower()
+                                         if idx in (0, 1, 7) else r[idx]),
                           reverse=self.sort_desc)
             self.tree.delete(*self.tree.get_children())
             for r in rows:
                 self.tree.insert("", "end", values=(
-                    r[0], r[1], fmt_bytes(r[2]), fmt_bytes(r[3]),
-                    fmt_pct(r[4]), r[5]))
+                    r[0], r[1], r[2], fmt_bytes(r[3]), fmt_bytes(r[4]),
+                    fmt_pct(r[5]), r[6], r[7]))
 
         def _sort_by(self, col):
             if self.sort_col == col:
                 self.sort_desc = not self.sort_desc
             else:
                 self.sort_col = col
-                self.sort_desc = col not in ("processo", "gpu")
+                self.sort_desc = col not in ("processo", "descrizione",
+                                             "gpu", "path")
             if self.latest:
                 self._update_tree(self.latest)
 
@@ -1096,9 +1159,9 @@ def build_gui(args):
             if not sel:
                 return
             vals = self.tree.item(sel[0], "values")
-            if len(vals) < 6:
+            if len(vals) < 7:
                 return
-            name, pid_s = str(vals[0]), str(vals[5])
+            name, pid_s = str(vals[0]), str(vals[6])
             try:
                 pid = int(pid_s)
             except ValueError:
@@ -1327,6 +1390,8 @@ def run_selftest():
     top = []
     for prow in last["processes"][:12]:
         top.append({"pid": prow["pid"], "name": prow["name"],
+                    "descrizione": prow.get("desc", ""),
+                    "path": prow.get("path", ""),
                     "entries": prow["entries"]})
     print(json.dumps({"ts": last["ts"], "adapters": last["adapters"],
                       "processi": top, "errori": last["errors"]},
