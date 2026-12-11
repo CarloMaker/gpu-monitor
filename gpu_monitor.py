@@ -708,6 +708,7 @@ def build_gui(args):
             self.root.minsize(860, 560)
             self.root.configure(bg=BG)
             self.latest = None
+            self._exiting = False
             self.smoke_errors = []
             self.cards = {}
             self.sort_col = None
@@ -863,6 +864,10 @@ def build_gui(args):
             except Exception as e:  # noqa: BLE001
                 self.smoke_errors.append(str(e))
             self._drain_ui()
+            if self._exiting:
+                # _drain_ui può aver chiamato _full_exit: root già distrutto,
+                # toccare le widget qui genera TclError
+                return
             self._apply_status()
             self.root.after(500, self._tick)
 
@@ -1275,6 +1280,9 @@ def build_gui(args):
             self._full_exit()
 
         def _full_exit(self):
+            if self._exiting:
+                return
+            self._exiting = True
             self.sampler.stop()
             if self.tray is not None:
                 try:
