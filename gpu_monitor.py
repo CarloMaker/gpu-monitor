@@ -1223,10 +1223,11 @@ def build_gui(args):
             if ad is not None and ad["mem_total"]:
                 used = ad["mem_used"] or 0
                 frac = min(1.0, used / ad["mem_total"])
-                color = (76, 175, 80) if frac < 0.6 else (
+                # verde brillante: a 16 px il verde medio sparisce sul fondo scuro
+                color = (0, 230, 118) if frac < 0.6 else (
                     (255, 193, 7) if frac < 0.85 else (239, 83, 80))
                 text = f"{used / (1024 ** 3):.0f}"
-                size = 22 if len(text) <= 2 else 16
+                size = 24 if len(text) <= 2 else 17
                 try:
                     font = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf",
                                               size)
