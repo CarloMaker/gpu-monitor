@@ -1335,6 +1335,15 @@ def run_selftest():
 
 
 def main():
+    # Senza AUMID esplicito Windows 11 raggruppa la finestra sotto
+    # pythonw.exe e mostra l'icona dell'interprete, ignorando iconbitmap().
+    if sys.platform == "win32":
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                "CarloMaker.GpuMonitor")
+        except Exception:  # noqa: BLE001
+            pass
+
     parser = argparse.ArgumentParser(description="Monitor GPU/VRAM/processi")
     parser.add_argument("--selftest", action="store_true",
                         help="3 campioni, JSON in stdout, senza GUI")
