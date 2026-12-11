@@ -1,6 +1,6 @@
 # GPU Monitor
 
-Windows GPU monitor: real-time GPU/VRAM metrics, per-process VRAM usage, direct process termination, and a system tray icon showing free VRAM.
+Windows GPU monitor: real-time GPU/VRAM metrics, per-process VRAM usage, direct process termination, and a system tray icon showing used VRAM.
 
 ![GPU Monitor screenshot](docs/screenshot.png)
 
