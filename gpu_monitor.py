@@ -17,6 +17,7 @@ import argparse
 import ctypes
 import ctypes.wintypes as wt
 import json
+import os
 import queue
 import re
 import subprocess
@@ -696,6 +697,13 @@ def build_gui(args):
         def __init__(self, root):
             self.root = root
             self.root.title("GPU Monitor")
+            icon_path = os.path.join(
+                os.path.dirname(os.path.abspath(__file__)),
+                "assets", "app_icon.ico")
+            try:
+                self.root.iconbitmap(icon_path)
+            except Exception:  # noqa: BLE001
+                pass  # icona puramente estetica: mai bloccante
             self.root.geometry("1120x760")
             self.root.minsize(860, 560)
             self.root.configure(bg=BG)
