@@ -734,17 +734,17 @@ def build_gui(args):
     import tkinter as tk
     from tkinter import messagebox, ttk
 
-    # palette "Neon Matrix": nero profondo + verde neon
-    BG = "#060a06"
-    CARD = "#0d130d"
-    CARD_EDGE = "#1e3a1e"
-    FG = "#e6ffe6"
-    SUB = "#6fbf73"
-    ACCENT = "#39ff14"
-    GRID = "#162816"
-    BAR_GREEN = "#39ff14"
-    BAR_YELLOW = "#ffe600"
-    BAR_RED = "#ff3b5c"
+    # palette "Cyberpunk": blu-notte + giallo elettrico
+    BG = "#0a0a12"
+    CARD = "#15151f"
+    CARD_EDGE = "#2a2a3f"
+    FG = "#f4f4ff"
+    SUB = "#9494b8"
+    ACCENT = "#fcee0a"
+    GRID = "#22223a"
+    BAR_GREEN = "#00f0ff"
+    BAR_YELLOW = "#fcee0a"
+    BAR_RED = "#ff003c"
 
     WINDOWS = [("1 m", 60), ("5 m", 300), ("10 m", 600),
                ("30 m", 1800), ("1 h", 3600), ("tutto", None)]
@@ -786,7 +786,7 @@ def build_gui(args):
                             foreground=FG, rowheight=24, borderwidth=0)
             style.configure("Treeview.Heading", background=CARD_EDGE,
                             foreground=FG, relief="flat", padding=4)
-            style.map("Treeview", background=[("selected", "#14351a")],
+            style.map("Treeview", background=[("selected", "#33301a")],
                       foreground=[("selected", FG)])
             style.configure("TCheckbutton", background=BG, foreground=FG)
             style.map("TCheckbutton", background=[("active", BG)])
@@ -864,7 +864,7 @@ def build_gui(args):
             self.tree.pack(side="left", fill="both", expand=True)
             vsb.pack(side="right", fill="y")
             self.ctx_menu = tk.Menu(self.root, tearoff=0, bg=CARD, fg=FG,
-                                    activebackground="#14351a",
+                                    activebackground="#33301a",
                                     activeforeground=FG, relief="flat", bd=0)
             self.ctx_menu.add_command(label="Termina processo",
                                       command=self._kill_selected)
@@ -979,7 +979,7 @@ def build_gui(args):
                 frac = min(1.0, (ad["mem_used"] or 0) / ad["mem_total"])
                 color = BAR_GREEN if frac < 0.6 else (
                     BAR_YELLOW if frac < 0.85 else BAR_RED)
-                bar.create_rectangle(0, 2, w, 14, fill="#102010", outline="")
+                bar.create_rectangle(0, 2, w, 14, fill="#1c1c2a", outline="")
                 if frac > 0:
                     bar.create_rectangle(0, 2, max(4, w * frac), 14,
                                          fill=color, outline="")
@@ -1021,7 +1021,7 @@ def build_gui(args):
                            if (t_from is None or t >= t_from)]
                     vmax = max([v for _, v in pts], default=0)
                     self._draw_chart(c["chart"], pts, 0.0, max(vmax, 1),
-                                     "#00e5ff", suffix="")
+                                     "#00f0ff", suffix="")
 
         def _draw_chart(self, canvas, pts, vmin, vmax, color, suffix=""):
             canvas.delete("all")
@@ -1287,14 +1287,14 @@ def build_gui(args):
             img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
             d = ImageDraw.Draw(img)
             d.rounded_rectangle((1, 1, 30, 30), radius=6,
-                                fill=(13, 19, 13, 255))
+                                fill=(21, 21, 31, 255))
             ad = self._primary_adapter()
             if ad is not None and ad["mem_total"]:
                 used = ad["mem_used"] or 0
                 frac = min(1.0, used / ad["mem_total"])
-                # verde neon: a 16 px i toni medi spariscono sul fondo scuro
-                color = (57, 255, 20) if frac < 0.6 else (
-                    (255, 230, 0) if frac < 0.85 else (255, 59, 92))
+                # ciano/giallo/rosso neon: a 16 px i toni medi spariscono
+                color = (0, 240, 255) if frac < 0.6 else (
+                    (252, 238, 10) if frac < 0.85 else (255, 0, 60))
                 text = f"{used / (1024 ** 3):.0f}"
                 size = 24 if len(text) <= 2 else 17
                 try:
