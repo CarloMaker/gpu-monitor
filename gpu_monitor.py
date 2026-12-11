@@ -1184,8 +1184,8 @@ def build_gui(args):
             lines = []
             for ad in self.latest["adapters"]:
                 if ad["mem_total"]:
-                    free = max(0, ad["mem_total"] - (ad["mem_used"] or 0))
-                    lines.append(f"{ad['name']}: libera {fmt_bytes(free)}"
+                    used = ad["mem_used"] or 0
+                    lines.append(f"{ad['name']}: in uso {fmt_bytes(used)}"
                                  f" / {fmt_bytes(ad['mem_total'])}")
                 else:
                     lines.append(f"{ad['name']}: dedicata "
@@ -1196,13 +1196,16 @@ def build_gui(args):
             ad = self._primary_adapter()
             if ad is None or not ad["mem_total"]:
                 return "VRAM: in attesa dei dati…"
-            free = max(0, ad["mem_total"] - (ad["mem_used"] or 0))
-            return f"VRAM libera: {fmt_bytes(free)}"
+            used = ad["mem_used"] or 0
+            return (f"VRAM in uso: {fmt_bytes(used)}"
+                    f" / {fmt_bytes(ad['mem_total'])}")
 
         def _make_tray_image(self):
             # La tray di Windows mostra le icone a ~16-20 px: il disegno è un
-            # chip scuro con il numero di GB liberi grande e grassoccio, che
-            # resta leggibile dopo il downscale. Valori esatti nel tooltip.
+            # chip scuro con i GB di VRAM impegnati grandi e grassetto, che
+            # resta leggibile dopo il downscale. "impegnata/totale" non ci
+            # starebbe (4 glifi restano illeggibili a 16 px): valori esatti
+            # nel tooltip e nella voce del menu.
             from PIL import Image, ImageDraw, ImageFont
             img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
             d = ImageDraw.Draw(img)
@@ -1214,8 +1217,7 @@ def build_gui(args):
                 frac = min(1.0, used / ad["mem_total"])
                 color = (76, 175, 80) if frac < 0.6 else (
                     (255, 193, 7) if frac < 0.85 else (239, 83, 80))
-                free_gb = max(0.0, ad["mem_total"] - used) / (1024 ** 3)
-                text = f"{free_gb:.0f}"
+                text = f"{used / (1024 ** 3):.0f}"
                 size = 22 if len(text) <= 2 else 16
                 try:
                     font = ImageFont.truetype("C:/Windows/Fonts/segoeuib.ttf",
@@ -1234,8 +1236,7 @@ def build_gui(args):
                         used = ad["mem_used"] or 0
                         frac = min(1.0, used / ad["mem_total"])
                         bucket = 0 if frac < 0.6 else (1 if frac < 0.85 else 2)
-                        sig = (int(round(max(0.0, ad["mem_total"] - used)
-                                         / (1024 ** 3))), bucket)
+                        sig = (int(round(used / (1024 ** 3))), bucket)
                     tooltip = self._tray_tooltip()
                     if sig != self._tray_icon_sig:
                         self._tray_icon_sig = sig

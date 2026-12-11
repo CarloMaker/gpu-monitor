@@ -10,7 +10,7 @@ Windows GPU monitor: real-time GPU/VRAM metrics, per-process VRAM usage, direct 
 - **Per-process VRAM**: dedicated video memory usage per process (PDH "Local Usage" counter).
 - **Process table**: PID, name, GPU utilization, per-process VRAM, sortable by column.
 - **Kill process**: right-click a row (or press `Delete`) → confirmation → `terminate()` with `kill()` fallback.
-- **Tray icon**: shows free VRAM in GB as a large number, color-coded by usage (green < 60%, yellow < 85%, red ≥ 85%); tooltip with per-GPU details; menu with "Mostra" (Show) and "Uscita" (Quit).
+- **Tray icon**: shows used VRAM in GB as a large number, color-coded by usage (green < 60%, yellow < 85%, red ≥ 85%); tooltip and menu entry with exact used/total per GPU; menu with "Mostra" (Show) and "Uscita" (Quit).
 - **Minimize to tray**: closing the window with the X keeps the app in the tray (one-time balloon notification).
 
 ## Requirements
