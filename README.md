@@ -2,6 +2,8 @@
 
 Monitor delle GPU per Windows: metriche GPU/VRAM in tempo reale, elenco processi con consumo di VRAM per processo, terminazione diretta dei processi e icona di sistema nel tray con la VRAM libera.
 
+![Screenshot GPU Monitor](docs/screenshot.png)
+
 ## Funzionalità
 
 - **Metriche GPU in tempo reale**: utilizzo (%), clock, temperatura, potenza, memoria condivisa/dedicata — via NVML (NVIDIA) con fallback PDH (contatori Windows, incluso GPU integrate AMD).
