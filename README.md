@@ -43,6 +43,10 @@ Command-line options:
 | `--selftest` | Run internal detection module tests and exit |
 | `--smoke N` | Run N sampling cycles without opening the GUI (quick test) |
 
+## Autostart with Windows
+
+`start_gpu_monitor.bat` launches the app in the background (via `pythonw`, no console window). To run it at every login, put a shortcut to it — or a shortcut directly to `pythonw.exe` with `gpu_monitor.py` as argument — in the Windows Startup folder (`shell:startup`).
+
 ## Technical notes
 
 - On some machines the PDH "Dedicated Usage" per-process counters report inconsistent values: this tool uses "Local Usage", whose per-process sum stays within physical VRAM.
